@@ -72,3 +72,12 @@ def test_group_crud(client):
     assert post(client,h,'groups',g).status_code==201
     assert client.put('/api/v1/groups/1',headers=h,json={**g,'capacity':3}).status_code==200
     assert client.delete('/api/v1/groups/1',headers=h).status_code==200
+
+def test_directory_status_and_search_respect_teacher_scope(client):
+    admin = login(client)
+    setup(client, admin)
+    post(client, admin, 'students', {'name': 'Demo archived', 'status': 'inactive'})
+    path = 'students?q=Demo&status=inactive&limit=1'
+    assert [s['name'] for s in get(client, admin, path).json()] == ['Demo archived']
+    assert get(client, login(client, 'teacher'), path).json() == []
+    assert get(client, admin, 'students?status=unknown').status_code == 422

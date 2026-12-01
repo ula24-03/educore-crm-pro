@@ -40,3 +40,9 @@ Browser UI → FastAPI endpoints → SQLite transactions and constraints. Authen
 Local demonstration, not production-ready. No public deployment, real payments, migration framework, React build, PostgreSQL, audit log, login rate limiting, refresh tokens or production account recovery. Schema initializes on startup; future changes require migrations. Attendance uses one record per day rather than a separate session entity. Student search/pagination are API features; linked records use IDs in the UI. Browser end-to-end tests are not included. Use synthetic data only. Do not expose this app to a network. Public hosting needs an independent security review, HTTPS, rate limits and operational controls.
 
 AI-assisted starter implementation; the repository owner should review and understand the code before representing any skills in interviews. The CI badge assumes the intended GitHub repository name and becomes meaningful only after upload and CI execution.
+
+## Student directory
+
+Open **Students** to search names, choose active or inactive students, and page through 25 records at a time. Teachers see students enrolled in their own groups. The existing `GET /api/v1/students` list accepts an optional `status=active|inactive` alongside `q`, `limit`, and `offset`. Directory queries live in `app/directory.py`.
+
+A version tag matching `v*` packages the tested source in GitHub Actions.

@@ -15,6 +15,8 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from app.directory import student_page
+
 ROOT = Path(__file__).resolve().parent
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, username TEXT UNIQUE NOT NULL, password TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('admin','teacher','accountant')));
@@ -121,9 +123,11 @@ def create_app(db_path=None):
         with db() as c: c.execute('DELETE FROM tokens WHERE digest=?',(digest(authorization[7:]),))
         return {'ok':True}
     @app.get('/api/v1/students')
-    def students(q:str='',limit:int=Query(100,ge=1,le=100),offset:int=Query(0,ge=0),u=Depends(auth)):
-        if u['role']=='teacher': return rows('SELECT DISTINCT s.* FROM students s JOIN enrollments e ON e.student_id=s.id JOIN groups g ON g.id=e.group_id WHERE g.teacher_id=? AND s.name LIKE ? ORDER BY s.id LIMIT ? OFFSET ?',(u['id'],'%'+q+'%',limit,offset))
-        return rows('SELECT * FROM students WHERE name LIKE ? ORDER BY id LIMIT ? OFFSET ?',('%'+q+'%',limit,offset))
+    def students(q: str = '', limit: int = Query(100, ge=1, le=100),
+                 offset: int = Query(0, ge=0), status: Literal['active', 'inactive'] | None = None,
+                 u=Depends(auth)):
+        with db() as connection:
+            return student_page(connection, u, q, status, limit, offset)
     @app.post('/api/v1/students',status_code=201)
     def student_add(body:Student,u=Depends(admin)): return insert('students',body.model_dump())
     @app.put('/api/v1/students/{id}')
