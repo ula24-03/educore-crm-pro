@@ -1,4 +1,4 @@
-name: CI
+name: Test and release
 on: [push, pull_request]
 permissions:
   contents: read
@@ -10,6 +10,23 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      - run: pip install -r requirements-dev.txt
+      - run: python -m pip install -r requirements-dev.txt
       - run: python -m pytest -q
       - run: node --check app/static/app.js
+  release:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: test
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish tested source archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git archive --format=zip --prefix=educore-crm-pro/ -o educore-crm-pro.zip HEAD
+          if ! gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes
+          fi
+          gh release upload "$GITHUB_REF_NAME" educore-crm-pro.zip --clobber
